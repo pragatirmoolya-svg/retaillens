@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Big / regenerated data (the app rebuilds the pickle from the Excel file)
+data/cleaned_retail.pkl
+data/online_retail.zip
+
+# Local editor / tool settings
+.claude/
+.vscode/
+.idea/
+.streamlit/secrets.toml
+
+# PowerPoint lock files
+~$*.pptx
+
+# Dataset is downloaded from UCI automatically on first run (see retail.py)
+data/*.xlsx
