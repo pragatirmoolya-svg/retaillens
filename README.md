@@ -7,6 +7,8 @@ returns/cancellations, and presents the results in an interactive dashboard.
 **Tools:** Python · Pandas · Plotly · Streamlit
 **Dataset:** https://archive.ics.uci.edu/dataset/352/online+retail
 
+🌐 **Website:** https://pragatirmoolya-svg.github.io/retaillens/
+
 ## Project structure
 
 | File | What it does |
@@ -30,7 +32,18 @@ py analysis.py                       # cleans data + prints insights + builds HT
 py -m streamlit run dashboard.py     # opens dashboard at http://localhost:8501
 ```
 
-## Deploy (Streamlit Community Cloud, free)
+## Website (GitHub Pages)
+
+`docs/index.html` is a static website: all the analysis is pre-computed in Python and the page draws it with Plotly.js, so it needs no server.
+Rebuild it after changing the analysis with:
+
+```powershell
+py website/build_site.py
+```
+
+GitHub Pages serves it from the `docs/` folder of the `main` branch.
+
+## Deploy the dashboard (Streamlit Community Cloud, free)
 
 1. Push this folder to a **public GitHub repo**.
 2. Go to **share.streamlit.io** → sign in with GitHub → **Create app**.

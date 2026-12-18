@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetailLens · Online Retail Sales &amp; Customer Behaviour Analysis</title>
+<meta name="description" content="Interactive analysis of 540k transactions from the UCI Online Retail dataset: sales trends, products, customer segments, forecast and strategy.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-3.1.1.min.js" charset="utf-8"></script>
+<style>
+:root { --c1:#22d3ee; --c2:#a78bfa; --c3:#f472b6; --bg:#060616; --line:rgba(255,255,255,.09);
+        --text:#e2e8f0; --muted:#94a3b8; --glass:rgba(255,255,255,.045); }
+[data-theme="sunset"] { --c1:#fb923c; --c2:#f43f5e; --c3:#facc15; }
+[data-theme="matrix"] { --c1:#22c55e; --c2:#14b8a6; --c3:#a3e635; }
+[data-theme="arctic"] { --c1:#38bdf8; --c2:#818cf8; --c3:#e0f2fe; }
+[data-theme="gold"]   { --c1:#f59e0b; --c2:#a855f7; --c3:#fde68a; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:84px; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:'Inter','Segoe UI',sans-serif; overflow-x:hidden; }
+h1,h2,h3,.sg { font-family:'Space Grotesk','Segoe UI',sans-serif; letter-spacing:-.4px; }
+a { color:inherit; }
+.mix1 { color:var(--c1); }
+
+/* aurora + grid */
+body:before { content:""; position:fixed; inset:-20%; z-index:-2; pointer-events:none; filter:blur(20px);
+  background: radial-gradient(40% 35% at 15% 10%, color-mix(in srgb,var(--c2) 38%,transparent), transparent 60%),
+              radial-gradient(35% 30% at 85% 5%, color-mix(in srgb,var(--c3) 26%,transparent), transparent 60%),
+              radial-gradient(40% 40% at 70% 90%, color-mix(in srgb,var(--c1) 18%,transparent), transparent 60%),
+              radial-gradient(30% 30% at 10% 85%, rgba(59,130,246,.16), transparent 60%);
+  animation: aurora 18s ease-in-out infinite alternate; }
+body:after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.35;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size:44px 44px; mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%); }
+
+/* nav */
+#progress { position:fixed; top:0; left:0; height:3px; width:0; z-index:60;
+  background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3)); box-shadow:0 0 12px var(--c2); }
+nav { position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:18px; padding:12px 28px;
+  background:rgba(6,6,22,.72); backdrop-filter:blur(16px); border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; flex-shrink:0; }
+.logo { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-size:19px;
+  background:conic-gradient(from 180deg,var(--c1),var(--c2),var(--c3),var(--c1)); box-shadow:0 0 20px color-mix(in srgb,var(--c2) 60%,transparent); }
+.brand b { font-family:'Space Grotesk'; font-size:19px; background:linear-gradient(90deg,#fff,var(--c2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.links { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; flex:1; }
+.links::-webkit-scrollbar { display:none; }
+.links a { text-decoration:none; white-space:nowrap; font-size:13.5px; font-weight:600; color:#cbd5e1; padding:8px 12px; border-radius:10px; transition:.2s; }
+.links a:hover { background:rgba(255,255,255,.06); color:#fff; }
+.links a.on { background:linear-gradient(120deg,var(--c2),var(--c3)); color:#fff; box-shadow:0 0 18px -4px var(--c3); }
+.themes { display:flex; gap:7px; flex-shrink:0; }
+.themes button { width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,.25); cursor:pointer; padding:0; transition:.2s; }
+.themes button:hover { transform:scale(1.2); }
+.themes button.on { border-color:#fff; box-shadow:0 0 12px #fff; }
+
+main { max-width:1360px; margin:0 auto; padding:26px 28px 40px; }
+
+/* hero */
+.hero { position:relative; overflow:hidden; border-radius:30px; padding:52px 300px 48px 48px; margin-bottom:16px;
+  background:linear-gradient(135deg, color-mix(in srgb,var(--c2) 40%,transparent), rgba(17,24,39,.55) 55%, color-mix(in srgb,var(--c3) 32%,transparent));
+  border:1px solid color-mix(in srgb,var(--c2) 45%,transparent); box-shadow:0 30px 80px -30px color-mix(in srgb,var(--c2) 70%,transparent); animation:rise .8s ease-out both; }
+.live { display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:#fff; background:color-mix(in srgb,var(--c1) 14%,transparent); border:1px solid color-mix(in srgb,var(--c1) 45%,transparent); padding:6px 13px; border-radius:999px; }
+.live i { width:8px; height:8px; border-radius:50%; background:var(--c1); animation:pulse 1.8s infinite; }
+.hero h1 { font-size:clamp(34px,5vw,60px); line-height:1.03; margin:18px 0 14px;
+  background:linear-gradient(90deg,#fff 0%,var(--c2) 30%,var(--c3) 55%,var(--c1) 80%,#fff 100%); background-size:200% auto;
+  -webkit-background-clip:text; background-clip:text; color:transparent; animation:shine 6s linear infinite; }
+.hero p { color:#cbd5e1; font-size:17px; line-height:1.6; margin:0; max-width:760px; }
+.cta { display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
+.btn { display:inline-flex; align-items:center; gap:8px; padding:12px 22px; border-radius:14px; font-weight:700; font-size:15px;
+  text-decoration:none; border:1px solid var(--line); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; transition:.25s; }
+.btn.primary { background:linear-gradient(120deg,var(--c2),var(--c3)); border-color:transparent; box-shadow:0 0 26px -6px var(--c3); }
+.btn:hover { transform:translateY(-2px); box-shadow:0 10px 30px -10px var(--c2); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+.chip { background:rgba(255,255,255,.06); border:1px solid var(--line); padding:6px 13px; border-radius:999px; font-size:13px; }
+.orb { position:absolute; right:70px; top:50%; width:190px; height:190px; transform:translateY(-50%); border-radius:50%;
+  display:grid; place-items:center; font-size:80px; animation:float 5s ease-in-out infinite;
+  background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.25), color-mix(in srgb,var(--c2) 30%,transparent) 40%, color-mix(in srgb,var(--c3) 18%,transparent) 70%);
+  box-shadow:0 0 70px color-mix(in srgb,var(--c2) 60%,transparent), inset 0 0 30px rgba(255,255,255,.15); }
+.orb:after { content:""; position:absolute; inset:-16px; border-radius:50%; border:2px dashed color-mix(in srgb,var(--c1) 50%,transparent); animation:spin 14s linear infinite; }
+
+/* ticker */
+.ticker { overflow:hidden; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.03); margin-bottom:18px;
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); }
+.track { display:inline-flex; gap:46px; white-space:nowrap; padding:12px 0; animation:marquee 45s linear infinite; }
+.ticker:hover .track { animation-play-state:paused; }
+.track span { color:#cbd5e1; font-size:14px; } .track b { color:#fff; } .track em { font-style:normal; color:var(--c1); font-weight:600; }
+
+/* KPI cards */
+.kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.kpi { position:relative; overflow:hidden; border-radius:20px; padding:16px 18px 4px; border:1px solid var(--line);
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)); transition:.3s; }
+.kpi:hover { transform:translateY(-5px); border-color:var(--c); box-shadow:0 0 36px -10px var(--c); }
+.kpi:after { content:""; position:absolute; right:-40px; top:-40px; width:130px; height:130px; border-radius:50%; background:radial-gradient(var(--c),transparent 70%); opacity:.18; }
+.kpi .row { display:flex; align-items:center; gap:10px; }
+.kpi .ic { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; font-size:17px;
+  background:color-mix(in srgb,var(--c) 18%,transparent); border:1px solid color-mix(in srgb,var(--c) 45%,transparent); }
+.kpi .l { font-size:13px; color:#cbd5e1; font-weight:600; }
+.kpi .v { font-family:'Space Grotesk'; font-weight:700; font-size:34px; color:#fff; margin-top:9px; text-shadow:0 0 22px color-mix(in srgb,var(--c) 60%,transparent); }
+.kpi .n { font-size:12px; color:var(--muted); }
+.kpi .sp { margin:4px -18px -4px; }
+.kpi .sp polyline { stroke-dasharray:700; stroke-dashoffset:700; }
+.kpi.in .sp polyline { animation:draw 1.8s ease-out .3s forwards; }
+
+/* sections */
+section { padding-top:34px; }
+.sec-head { display:flex; align-items:flex-end; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+.sec-head .num { font-family:'Space Grotesk'; font-size:13px; font-weight:700; color:var(--c1); letter-spacing:2px; }
+.sec-head h2 { margin:2px 0 0; font-size:32px; color:#fff; }
+.sec-head p { margin:0 0 4px; color:var(--muted); font-size:15px; flex:1; min-width:240px; }
+.sub { display:flex; align-items:center; gap:12px; margin:26px 0 12px; }
+.sub .bar { width:6px; height:26px; border-radius:6px; background:linear-gradient(var(--c1),var(--c2),var(--c3)); box-shadow:0 0 14px var(--c2); }
+.sub h3 { margin:0; font-size:22px; color:#fff; } .sub span { color:var(--muted); font-size:14px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.card { background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025)); border:1px solid var(--line); border-radius:20px;
+  padding:10px 8px 4px; box-shadow:0 20px 50px -30px rgba(0,0,0,.8); transition:border-color .3s, box-shadow .3s, transform .3s; min-width:0; }
+.card:hover { border-color:color-mix(in srgb,var(--c2) 50%,transparent); box-shadow:0 24px 60px -28px color-mix(in srgb,var(--c2) 70%,transparent); }
+.fig { min-height:380px; }
+.fig.loading { display:grid; place-items:center; color:var(--muted); font-size:13px; }
+.mt { margin-top:16px; }
+.reveal { opacity:0; transform:translateY(24px); transition:opacity .7s ease-out, transform .7s ease-out; }
+.reveal.in { opacity:1; transform:none; }
+
+/* insight cards */
+.insights { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin:6px 0 8px; }
+.insight { position:relative; overflow:hidden; border-radius:18px; padding:16px 18px; border:1px solid var(--line);
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)); transition:.25s; }
+.insight:hover { transform:translateY(-4px); box-shadow:0 0 30px -8px var(--c); border-color:var(--c); }
+.insight:after { content:""; position:absolute; right:-30px; top:-30px; width:110px; height:110px; border-radius:50%; background:radial-gradient(var(--c),transparent 70%); opacity:.25; }
+.insight .ic { font-size:24px; } .insight .t { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-top:6px; }
+.insight .v { font-family:'Space Grotesk'; font-size:20px; font-weight:700; color:#fff; margin-top:2px; line-height:1.25; }
+.insight .d { font-size:13px; color:var(--c); margin-top:4px; font-weight:600; }
+.callout { display:flex; gap:14px; align-items:flex-start; border-radius:18px; padding:16px 20px; margin:16px 0 4px; font-size:15px; line-height:1.6;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 11%,transparent),color-mix(in srgb,var(--c2) 11%,transparent),color-mix(in srgb,var(--c3) 9%,transparent));
+  border:1px solid color-mix(in srgb,var(--c2) 40%,transparent); }
+.callout .ic { font-size:26px; } .callout b { color:#fff; }
+
+/* podium */
+.podium-wrap { border-radius:22px; padding:18px 16px 0; border:1px solid var(--line); background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)); }
+.podium-title { font-family:'Space Grotesk'; color:#fff; font-size:17px; font-weight:700; margin-bottom:6px; }
+.podium { display:grid; grid-template-columns:1fr 1.1fr 1fr; align-items:end; gap:8px; text-align:center; }
+.who { font-size:12.5px; font-weight:600; min-height:34px; line-height:1.3; padding:0 4px; }
+.amt { font-size:13px; font-weight:700; margin:4px 0 6px; }
+.step { border-radius:14px 14px 0 0; padding-top:10px; font-family:'Space Grotesk'; font-weight:700; font-size:28px; color:#fff; transform:scaleY(0); transform-origin:bottom; transition:transform .9s cubic-bezier(.2,.9,.3,1.2); }
+.in .step { transform:scaleY(1); }
+.p1 .step { height:120px; background:linear-gradient(180deg,#fbbf24,#b45309); box-shadow:0 0 34px -4px #fbbf24; transition-delay:.35s; }
+.p2 .step { height:88px; background:linear-gradient(180deg,#e2e8f0,#64748b); transition-delay:.2s; }
+.p3 .step { height:66px; background:linear-gradient(180deg,#fb923c,#9a3412); transition-delay:.05s; }
+.p1 .amt { color:#fde68a; } .p3 .amt { color:#fdba74; }
+.medal { font-size:30px; display:block; animation:bob 2.6s ease-in-out infinite; } .p1 .medal { font-size:38px; }
+
+/* ask */
+.ask { border-radius:26px; padding:26px; border:1px solid color-mix(in srgb,var(--c2) 40%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 8%,transparent),rgba(15,23,42,.55) 50%,color-mix(in srgb,var(--c2) 12%,transparent)); }
+.askbox { display:flex; gap:10px; }
+.askbox input { flex:1; font:inherit; font-size:16px; color:#fff; padding:14px 18px; border-radius:14px; outline:none;
+  background:rgba(255,255,255,.05); border:1px solid color-mix(in srgb,var(--c2) 45%,transparent); }
+.askbox input:focus { border-color:var(--c1); box-shadow:0 0 30px -10px var(--c1); }
+.pills { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }
+.pill { font:inherit; font-size:13px; color:#e2e8f0; padding:7px 14px; border-radius:999px; cursor:pointer; transition:.2s;
+  background:rgba(255,255,255,.05); border:1px solid color-mix(in srgb,var(--c2) 35%,transparent); }
+.pill:hover { border-color:var(--c1); box-shadow:0 0 18px -4px var(--c1); transform:translateY(-1px); }
+.answer { position:relative; overflow:hidden; border-radius:20px; padding:18px 22px; margin-top:16px; background:rgba(15,23,42,.6);
+  border:1px solid color-mix(in srgb,var(--c1) 45%,transparent); box-shadow:0 0 50px -16px var(--c1); animation:rise .45s ease-out both; }
+.answer .who2 { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--c1); font-weight:700; }
+.answer .q { color:var(--muted); font-size:13px; font-style:italic; margin-top:2px; }
+.answer .h { font-family:'Space Grotesk'; font-size:25px; font-weight:700; color:#fff; margin-top:8px; }
+.answer .d { color:#cbd5e1; font-size:15px; margin-top:6px; line-height:1.6; } .answer .d b { color:#fff; }
+.cursor { display:inline-block; width:9px; height:18px; background:var(--c1); margin-left:4px; vertical-align:-3px; animation:blink 1s steps(1) infinite; }
+
+/* tables */
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:1px; padding:10px 12px; border-bottom:1px solid var(--line); }
+td { padding:9px 12px; border-bottom:1px solid rgba(255,255,255,.05); }
+tr:hover td { background:rgba(255,255,255,.03); }
+.tbl { margin-top:12px; border-radius:16px; border:1px solid var(--line); overflow:auto; background:rgba(255,255,255,.025); }
+.barcell { position:relative; min-width:160px; }
+.barcell i { position:absolute; left:0; top:20%; height:60%; border-radius:6px; opacity:.35; background:linear-gradient(90deg,var(--c1),var(--c2)); }
+.barcell span { position:relative; font-weight:600; }
+
+/* controls */
+.controls { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end; margin:6px 0 14px; }
+label.ctl { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; color:#cbd5e1; min-width:180px; flex:1; }
+label.ctl output { color:var(--c1); font-family:'Space Grotesk'; font-size:15px; }
+select, .search { font:inherit; font-size:15px; color:#fff; padding:11px 14px; border-radius:12px; background:#12122c; border:1px solid var(--line); outline:none; }
+select:focus, .search:focus { border-color:var(--c2); }
+input[type=range] { -webkit-appearance:none; appearance:none; height:6px; border-radius:6px; background:linear-gradient(90deg,var(--c1),var(--c2)); outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#fff; border:3px solid var(--c2); box-shadow:0 0 14px var(--c2); cursor:pointer; }
+input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid var(--c2); cursor:pointer; }
+
+/* versus */
+.vs { display:grid; grid-template-columns:1fr 120px 1fr; align-items:stretch; margin:6px 0 12px; }
+.side { border-radius:24px; padding:22px 24px; position:relative; overflow:hidden; }
+.side.a { background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(15,23,42,.7)); border:1px solid rgba(34,211,238,.5); box-shadow:0 0 50px -20px #22d3ee; }
+.side.b { background:linear-gradient(225deg,rgba(244,114,182,.22),rgba(15,23,42,.7)); border:1px solid rgba(244,114,182,.5); box-shadow:0 0 50px -20px #f472b6; text-align:right; }
+.flag { display:inline-grid; place-items:center; width:58px; height:58px; border-radius:50%; font-family:'Space Grotesk'; font-size:20px; font-weight:800; color:#fff; }
+.a .flag { background:radial-gradient(circle at 30% 30%,#67e8f9,#0e7490); box-shadow:0 0 26px #22d3ee; }
+.b .flag { background:radial-gradient(circle at 30% 30%,#f9a8d4,#be185d); box-shadow:0 0 26px #f472b6; }
+.side .name { font-family:'Space Grotesk'; font-size:28px; font-weight:700; color:#fff; margin:6px 0 2px; }
+.side .wins { font-size:13px; font-weight:700; letter-spacing:1px; } .a .wins { color:#67e8f9; } .b .wins { color:#f9a8d4; }
+.mid { display:grid; place-items:center; }
+.vsb { width:86px; height:86px; border-radius:50%; display:grid; place-items:center; font-family:'Space Grotesk'; font-size:30px; font-weight:800; color:#fff;
+  background:conic-gradient(#22d3ee,#a78bfa,#f472b6,#22d3ee); box-shadow:0 0 40px #a78bfa; animation:pulsevs 2s ease-in-out infinite; }
+.crown { position:absolute; top:14px; font-size:13px; font-weight:800; padding:4px 12px; border-radius:999px; background:#fbbf24; color:#1f1300; box-shadow:0 0 18px #fbbf24; }
+.a .crown { right:16px; } .b .crown { left:16px; }
+.scoreboard { border-radius:22px; padding:10px 20px 14px; border:1px solid var(--line); background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)); }
+.score { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; padding:9px 4px; border-bottom:1px solid rgba(255,255,255,.06); }
+.score .l, .score .r { font-family:'Space Grotesk'; font-size:18px; font-weight:700; color:#64748b; } .score .r { text-align:right; }
+.score .l.win { color:#67e8f9; text-shadow:0 0 16px #22d3ee; } .score .r.win { color:#f9a8d4; text-shadow:0 0 16px #f472b6; }
+.score .m { font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:700; text-align:center; min-width:150px; }
+.barwrap { grid-column:1/-1; display:flex; height:6px; border-radius:6px; overflow:hidden; background:rgba(255,255,255,.06); }
+.barwrap .x { background:linear-gradient(90deg,#0891b2,#22d3ee); transition:width .6s; } .barwrap .y { background:linear-gradient(90deg,#f472b6,#be185d); transition:width .6s; }
+
+/* strategy */
+.bigstat { border-radius:24px; padding:26px 28px; text-align:center; background:radial-gradient(120% 120% at 50% 0%,rgba(52,211,153,.22),rgba(15,23,42,.6) 60%);
+  border:1px solid rgba(52,211,153,.45); box-shadow:0 0 60px -20px #34d399; }
+.bigstat .l { color:#a7f3d0; font-size:13px; letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+.bigstat .n { font-family:'Space Grotesk'; font-size:52px; font-weight:700; color:#fff; margin:8px 0; text-shadow:0 0 30px rgba(52,211,153,.7); }
+.bigstat .d { display:inline-block; font-weight:700; color:#052e16; background:#34d399; border-radius:999px; padding:4px 14px; }
+.bigstat .s { color:#cbd5e1; font-size:13px; margin-top:10px; }
+.plan { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:8px; }
+.step-card { border-radius:16px; padding:14px 16px; border:1px solid var(--line); background:rgba(255,255,255,.04); }
+.step-card .n { font-family:'Space Grotesk'; font-weight:700; color:var(--c1); font-size:13px; letter-spacing:1px; }
+.step-card .h { color:#fff; font-weight:700; margin:4px 0; } .step-card .p { color:#cbd5e1; font-size:13px; line-height:1.5; }
+.step-card .g { color:#34d399; font-weight:700; font-size:14px; margin-top:6px; }
+
+footer { text-align:center; color:#64748b; font-size:13px; padding:40px 20px 50px; border-top:1px solid var(--line); margin-top:50px; }
+footer b { background:linear-gradient(90deg,var(--c1),var(--c3)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+#top { position:fixed; right:24px; bottom:24px; width:48px; height:48px; border-radius:50%; border:none; cursor:pointer; font-size:20px; color:#fff; z-index:40;
+  background:linear-gradient(120deg,var(--c2),var(--c3)); box-shadow:0 0 24px -4px var(--c3); opacity:0; pointer-events:none; transition:.3s; }
+#top.show { opacity:1; pointer-events:auto; }
+
+@keyframes rise { from { opacity:0; transform:translateY(16px);} to { opacity:1; transform:none; } }
+@keyframes aurora { 0% { transform:translate(0,0) rotate(0) scale(1);} 50% { transform:translate(3%,-2%) rotate(8deg) scale(1.08);} 100% { transform:translate(-3%,3%) rotate(-6deg) scale(1.02);} }
+@keyframes shine { to { background-position:200% center; } }
+@keyframes pulse { 0% { box-shadow:0 0 0 0 var(--c1);} 70% { box-shadow:0 0 0 10px transparent;} 100% { box-shadow:0 0 0 0 transparent;} }
+@keyframes float { 0%,100% { transform:translateY(-50%);} 50% { transform:translateY(-58%);} }
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes marquee { from { transform:translateX(0);} to { transform:translateX(-50%);} }
+@keyframes draw { to { stroke-dashoffset:0; } }
+@keyframes bob { 0%,100% { transform:translateY(0);} 50% { transform:translateY(-5px);} }
+@keyframes blink { 50% { opacity:0; } }
+@keyframes pulsevs { 0%,100% { transform:scale(1);} 50% { transform:scale(1.08); box-shadow:0 0 60px #f472b6; } }
+
+@media (max-width:1000px) {
+  .hero { padding:36px 28px; } .orb { display:none; }
+  .kpis, .grid3 { grid-template-columns:1fr 1fr; } .grid2 { grid-template-columns:1fr; }
+  nav { padding:10px 14px; gap:10px; } main { padding:18px 14px; } .themes { display:none; }
+}
+@media (max-width:620px) {
+  .kpis, .grid3 { grid-template-columns:1fr; } .vs { grid-template-columns:1fr 70px 1fr; } .vsb { width:56px; height:56px; font-size:20px; }
+  .side { padding:16px; } .side .name { font-size:20px; } .score .m { min-width:90px; font-size:10px; }
+  .sec-head h2 { font-size:26px; } .askbox { flex-direction:column; }
+  .live { font-size:10px; letter-spacing:1px; flex-wrap:wrap; } .crown { position:static; display:inline-block; margin-bottom:8px; font-size:11px; }
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<nav>
+  <a class="brand" href="#home"><span class="logo">🛍️</span><b>RetailLens</b></a>
+  <div class="links" id="links">
+    <a href="#home">Home</a><a href="#ask">🤖 Ask</a><a href="#overview">Overview</a><a href="#trends">Trends</a>
+    <a href="#forecast">Forecast</a><a href="#products">Products</a><a href="#customers">Customers</a>
+    <a href="#countries">Countries</a><a href="#h2h">Head-to-Head</a><a href="#returns">Returns</a><a href="#strategy">Strategy Lab</a>
+  </div>
+  <div class="themes" id="themes" title="Change theme">
+    <button data-t="aurora" style="background:conic-gradient(#22d3ee,#a78bfa,#f472b6)" title="Neon Aurora"></button>
+    <button data-t="sunset" style="background:conic-gradient(#fb923c,#f43f5e,#facc15)" title="Sunset Blaze"></button>
+    <button data-t="matrix" style="background:conic-gradient(#22c55e,#14b8a6,#a3e635)" title="Matrix"></button>
+    <button data-t="arctic" style="background:conic-gradient(#38bdf8,#818cf8,#e0f2fe)" title="Arctic Ice"></button>
+    <button data-t="gold" style="background:conic-gradient(#f59e0b,#a855f7,#fde68a)" title="Royal Gold"></button>
+  </div>
+</nav>
+
+<main>
+<section id="home" style="padding-top:0">
+  <div class="hero">
+    <span class="live"><i></i> Live analytics · <span id="rows"></span> transactions</span>
+    <h1>Online Retail Sales &amp; Customer Behaviour</h1>
+    <p>What sells, who buys, when they buy, what comes back, and what to do next.
+       A full year of a UK online gift retailer (Dec 2010 – Dec 2011), cleaned, segmented and turned into strategy.</p>
+    <div class="cta"><a class="btn primary" href="#ask">🤖 Ask the data</a><a class="btn" href="#strategy">🚀 Try the Strategy Lab</a></div>
+    <div class="chips"><span class="chip">🧠 RFM segmentation</span><span class="chip">🛍️ Basket recommendations</span>
+      <span class="chip">🔮 Forecast &amp; anomalies</span><span class="chip">⚔️ Head-to-head</span><span class="chip">🚀 What-if simulator</span></div>
+    <div class="orb">🛒</div>
+  </div>
+  <div class="ticker"><div class="track" id="ticker"></div></div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<section id="ask">
+  <div class="sec-head"><div><div class="num">01 · ASK</div><h2>🤖 Ask RetailLens</h2></div>
+    <p>Type a question in plain English, e.g. a product, customer, country or month question, or tap a suggestion.</p></div>
+  <div class="ask reveal">
+    <form class="askbox" id="askForm"><input id="askInput" autocomplete="off" placeholder="🔎  e.g. Top products in Germany · Best customer in France · Revenue in March 2011">
+      <button class="btn primary" type="submit">Ask ✦</button></form>
+    <div class="pills" id="pills"></div>
+    <div id="answer"></div>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="sec-head"><div><div class="num">02 · OVERVIEW</div><h2>🏅 Hall of Fame</h2></div><p>The champions of the year and the health of the customer base.</p></div>
+  <div class="grid3" id="podiums"></div>
+  <div class="sub"><div class="bar"></div><h3>🎯 Health check</h3><span>how strong is the customer base?</span></div>
+  <div class="grid3"><div class="card reveal"><div class="fig" data-fig="gRepeat" style="min-height:230px"></div></div>
+    <div class="card reveal"><div class="fig" data-fig="gTop20" style="min-height:230px"></div></div>
+    <div class="card reveal"><div class="fig" data-fig="gIntl" style="min-height:230px"></div></div></div>
+  <div class="sub"><div class="bar"></div><h3>💡 Headline insights</h3></div>
+  <div class="insights" id="insights"></div>
+</section>
+
+<section id="trends">
+  <div class="sec-head"><div><div class="num">03 · SALES TRENDS</div><h2>📈 When do people buy?</h2></div><p>Monthly, daily and hourly patterns.</p></div>
+  <div class="card reveal"><div class="fig" data-fig="monthly"></div></div>
+  <div class="grid2 mt"><div class="card reveal"><div class="fig" data-fig="daily"></div></div><div class="card reveal"><div class="fig" data-fig="heatmap"></div></div></div>
+  <div class="callout reveal"><div class="ic">🎄</div><div>Sales build steadily from September and peak in <b>November</b>, as wholesalers stock up for Christmas.
+    Most orders land on <b>weekdays between 10:00 and 15:00</b>. The shop does not trade on Saturdays.</div></div>
+</section>
+
+<section id="forecast">
+  <div class="sec-head"><div><div class="num">04 · FORECAST</div><h2>🔮 What happens next?</h2></div><p>Damped-trend exponential smoothing (Holt) on weekly sales, plus automatic anomaly detection.</p></div>
+  <div class="controls"><label class="ctl">🔭 Weeks to forecast: <output id="hOut">8</output><input type="range" id="horizon" min="4" max="16" value="8"></label></div>
+  <div class="insights" id="fcCards"></div>
+  <div class="card reveal mt"><div class="fig" id="fcChart" style="min-height:440px"></div></div>
+  <div class="callout reveal"><div class="ic">🧠</div><div>The model keeps a running <b>level</b> and <b>trend</b> of weekly revenue. The trend is <b>damped</b>, so the forecast levels off instead of growing forever, and the pink band (80% confidence) widens because the future is less certain. With one year of data the model cannot learn the Christmas peak, so treat it as a <b>directional</b> estimate.</div></div>
+  <div class="sub"><div class="bar"></div><h3>🚨 Anomaly radar</h3><span>days when sales were far above or below normal</span></div>
+  <div class="card reveal"><div class="fig" data-fig="anomaly" style="min-height:420px"></div></div>
+  <div class="insights mt" id="anomalyCards"></div>
+</section>
+
+<section id="products">
+  <div class="sec-head"><div><div class="num">05 · PRODUCTS</div><h2>📦 What sells?</h2></div><p>Best-sellers, a recommendation engine and a product search.</p></div>
+  <div class="card reveal"><div class="fig" data-fig="race" style="min-height:460px"></div></div>
+  <div class="grid2 mt"><div class="card reveal"><div class="fig" data-fig="topRev"></div></div><div class="card reveal"><div class="fig" data-fig="topQty"></div></div></div>
+  <div class="sub"><div class="bar"></div><h3>🛍️ Frequently bought together</h3><span>a mini recommendation engine from market-basket analysis</span></div>
+  <div class="controls"><label class="ctl">Pick a product<select id="recSel"></select></label></div>
+  <div class="grid2"><div class="card reveal"><div class="fig" id="recChart" style="min-height:420px"></div></div>
+    <div class="card reveal" style="padding:14px"><div class="podium-title">🔗 Strongest product pairs <span style="color:var(--muted);font-size:13px;font-weight:500">(lift = times more likely than chance)</span></div>
+      <div class="tbl" style="max-height:370px"><table id="pairs"></table></div></div></div>
+  <div class="grid2 mt"><div class="card reveal"><div class="fig" data-fig="price"></div></div>
+    <div class="card reveal" style="padding:14px"><div class="podium-title">🔍 Product finder</div>
+      <input class="search" id="finder" style="width:100%;margin-top:8px" placeholder="Search any product, e.g. HEART, CHRISTMAS, BAG…" value="heart">
+      <div class="tbl" style="max-height:300px"><table id="finderTbl"></table></div></div></div>
+</section>
+
+<section id="customers">
+  <div class="sec-head"><div><div class="num">06 · CUSTOMERS</div><h2>👥 Who buys?</h2></div><p>RFM segments, loyalty cohorts and the biggest spenders.</p></div>
+  <div class="grid2"><div class="card reveal"><div class="fig" data-fig="segments"></div></div><div class="card reveal"><div class="fig" data-fig="segShare"></div></div></div>
+  <div class="card reveal mt"><div class="fig" data-fig="cohort" style="min-height:470px"></div></div>
+  <div class="callout reveal"><div class="ic">📆</div><div>Read each row left to right: of the customers who first bought in that month, what % bought again 1, 2, 3… months later.
+    The <b>Dec-2010 cohort</b> is the most loyal, with 30–50% coming back every month.</div></div>
+  <div class="grid2 mt"><div class="card reveal"><div class="fig" data-fig="newRet"></div></div><div class="card reveal"><div class="fig" data-fig="topCust"></div></div></div>
+</section>
+
+<section id="countries">
+  <div class="sec-head"><div><div class="num">07 · COUNTRIES</div><h2>🌍 Where are the customers?</h2></div><p>38 countries, one dominant home market and some very big international wholesalers.</p></div>
+  <div class="card reveal"><div class="fig" data-fig="map" style="min-height:460px"></div></div>
+  <div class="card reveal mt"><div class="fig" data-fig="bubbles" style="min-height:520px"></div></div>
+  <div class="card reveal mt"><div class="fig" data-fig="topCountries"></div></div>
+  <div class="callout reveal"><div class="ic">✈️</div><div>The UK brings in about <b>85% of revenue</b>, but international customers (Netherlands, Ireland, Germany, France, Australia) place much <b>larger orders</b>. Most of them are wholesalers.</div></div>
+</section>
+
+<section id="h2h">
+  <div class="sec-head"><div><div class="num">08 · HEAD-TO-HEAD</div><h2>⚔️ Country battle</h2></div><p>Pick two countries and watch them battle across 7 rounds.</p></div>
+  <div class="controls"><label class="ctl">🔵 Challenger A<select id="ca"></select></label><label class="ctl">🔴 Challenger B<select id="cb"></select></label></div>
+  <div id="vs"></div>
+  <div class="grid2 mt"><div class="card"><div class="fig" id="radar" style="min-height:440px"></div></div><div class="card"><div class="fig" id="h2hLine" style="min-height:440px"></div></div></div>
+  <div class="grid2 mt" id="h2hPodiums"></div>
+  <div class="callout" id="h2hVerdict"></div>
+</section>
+
+<section id="returns">
+  <div class="sec-head"><div><div class="num">09 · RETURNS</div><h2>↩️ What comes back?</h2></div><p>Cancellations, returns and how the raw data was cleaned.</p></div>
+  <div class="grid2"><div class="card reveal"><div class="fig" data-fig="status"></div></div><div class="card reveal"><div class="fig" data-fig="cancelRate"></div></div></div>
+  <div class="card reveal mt"><div class="fig" data-fig="returned"></div></div>
+  <div class="sub"><div class="bar"></div><h3>🧹 Data cleaning pipeline</h3><span>full dataset</span></div>
+  <div class="insights" id="pipeline"></div>
+</section>
+
+<section id="strategy">
+  <div class="sec-head"><div><div class="num">10 · STRATEGY LAB</div><h2>🚀 What should the business do?</h2></div><p>Drag the sliders to see how each strategy could grow revenue.</p></div>
+  <div class="controls" id="levers"></div>
+  <div class="grid2" style="grid-template-columns:1fr 2fr"><div><div class="bigstat" id="bigstat"></div><div class="insights mt" id="bestLever"></div></div>
+    <div class="card"><div class="fig" id="waterfall" style="min-height:440px"></div></div></div>
+  <div class="sub"><div class="bar"></div><h3>🗺️ Recommended action plan</h3><span>ranked by revenue impact</span></div>
+  <div class="plan" id="plan"></div>
+  <p style="color:var(--muted);font-size:13px;margin-top:12px">Assumptions: win-backs spend what they did last year, the AOV uplift applies to all revenue, and recovered cancellations become sales. Directional estimates, not forecasts.</p>
+</section>
+</main>
+
+<footer>Built with 🐍 Python · Pandas · Plotly &nbsp;|&nbsp; <b>RetailLens</b> &nbsp;|&nbsp; Data: UCI Machine Learning Repository, Online Retail dataset (Chen, 2015)</footer>
+<button id="top" aria-label="Back to top">↑</button>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gbp = v => '£' + Math.round(v).toLocaleString('en-GB');
+const CFG = {displaylogo:false, responsive:true, modeBarButtonsToRemove:['lasso2d','select2d']};
+const FONT = 'Inter, Segoe UI, sans-serif';
+
+/* ---------- theme ---------- */
+function setTheme(t){ document.documentElement.dataset.theme = t; localStorage.setItem('rl-theme', t);
+  document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+document.querySelectorAll('#themes button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+setTheme(localStorage.getItem('rl-theme') || 'aurora');
+
+/* ---------- plotly helpers ---------- */
+function layout(title, height, extra = {}){
+  for (const ax of ['xaxis', 'yaxis']) if (extra[ax]) extra[ax] = Object.assign({gridcolor:'rgba(255,255,255,0.06)', zeroline:false, automargin:true}, extra[ax]);
+  return Object.assign({ height, title:{text:`<b>${title}</b>`, x:.01, font:{family:'Space Grotesk, Segoe UI', size:17, color:'#fff'}},
+    font:{family:FONT, color:'#cbd5e1', size:12}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    margin:{l:10, r:10, t:58, b:10}, hoverlabel:{bgcolor:'#1e1b4b', bordercolor:'#a78bfa', font:{family:FONT, color:'#fff'}},
+    legend:{bgcolor:'rgba(0,0,0,0)', orientation:'h', y:-0.15},
+    xaxis:{gridcolor:'rgba(255,255,255,0.06)', zeroline:false, automargin:true},
+    yaxis:{gridcolor:'rgba(255,255,255,0.06)', zeroline:false, automargin:true} }, extra);
+}
+function drawFig(el){
+  const f = DATA.figs[el.dataset.fig]; if (!f) return;
+  Plotly.newPlot(el, f.data, f.layout, CFG).then(() => { if (f.frames) Plotly.addFrames(el, f.frames); });
+}
+const figObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ figObs.unobserve(e.target); drawFig(e.target); } }), {rootMargin:'400px'});
+document.querySelectorAll('[data-fig]').forEach(el => figObs.observe(el));
+
+/* ---------- reveal + count-up ---------- */
+function countUp(el){
+  const t = +el.dataset.target, dec = +el.dataset.dec, pre = el.dataset.pre, suf = el.dataset.suf, t0 = performance.now();
+  const step = now => { const p = Math.min((now - t0) / 1600, 1), e = 1 - Math.pow(1 - p, 4);
+    el.textContent = pre + (t * e).toLocaleString('en-GB', {minimumFractionDigits:dec, maximumFractionDigits:dec}) + suf;
+    if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const revObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in');
+  e.target.querySelectorAll('[data-target]').forEach(countUp); revObs.unobserve(e.target); } }), {threshold:.15});
+const observeReveal = root => root.querySelectorAll('.reveal, .kpi, .podium-wrap').forEach(el => revObs.observe(el));
+
+/* ---------- hero, ticker, KPIs ---------- */
+$('#rows').textContent = DATA.rows.toLocaleString('en-GB');
+const tick = DATA.ticker.map(t => `<span>${t}</span>`).join('');
+$('#ticker').innerHTML = tick + tick;
+$('#kpis').innerHTML = DATA.kpis.map(k => `<div class="kpi" style="--c:${k.colour}">
+  <div class="row"><div class="ic">${k.icon}</div><div class="l">${k.label}</div></div>
+  <div class="v" data-target="${k.value}" data-dec="${k.dec}" data-pre="${k.pre}" data-suf="${k.suf}">${k.pre}0${k.suf}</div>
+  <div class="n">${k.note}</div><div class="sp">${k.spark}</div></div>`).join('');
+
+const insightHTML = items => items.map(([ic, t, v, d, c]) => `<div class="insight reveal" style="--c:${c}">
+  <div class="ic">${ic}</div><div class="t">${t}</div><div class="v">${esc(v)}</div><div class="d">${d}</div></div>`).join('');
+function podiumHTML(title, top3){
+  top3 = (top3.concat([['–',''],['–',''],['–','']])).slice(0,3);
+  const order = [[2,'🥈',top3[1]],[1,'🥇',top3[0]],[3,'🥉',top3[2]]];
+  return `<div class="podium-wrap reveal"><div class="podium-title">${title}</div><div class="podium">` +
+    order.map(([p,m,[n,a]]) => `<div class="p${p}"><span class="medal">${m}</span><div class="who">${esc(String(n).slice(0,38))}</div>
+      <div class="amt">${a}</div><div class="step">${p}</div></div>`).join('') + '</div></div>';
+}
+$('#podiums').innerHTML = DATA.podiums.map(([t, p]) => podiumHTML(t, p)).join('');
+$('#insights').innerHTML = insightHTML(DATA.insights);
+$('#pipeline').innerHTML = insightHTML(DATA.pipeline);
+$('#anomalyCards').innerHTML = insightHTML(DATA.anomalyCards);
+
+/* ---------- Ask RetailLens (same rules as smart.ask in Python) ---------- */
+const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+function parse(q){
+  const ql = q.toLowerCase(), words = ql.match(/[a-z]+/g) || [];
+  let country = '';
+  for (const c of [...DATA.countries].sort((a, b) => b.length - a.length)) if (ql.includes(c.toLowerCase())) { country = c; break; }
+  if (!country) for (const w of words) if (DATA.aliases[w] && DATA.countries.includes(DATA.aliases[w])) { country = DATA.aliases[w]; break; }
+  let month = '';
+  for (const w of words) {
+    let m = MONTHS.indexOf(w);
+    if (m < 0 && w !== 'may' && w.length === 3) m = MONTHS.findIndex(x => x.startsWith(w));
+    if (m < 0 && w === 'sept') m = 8;
+    if (m >= 0) { const y = (ql.match(/20(10|11)/) || [])[0] || (m === 11 ? '2010' : '2011');
+      month = `${y}-${String(m + 1).padStart(2, '0')}`; break; }
+  }
+  const has = (...k) => k.some(x => ql.includes(x));
+  let intent = 'revenue';
+  if (has('cancel','return','refund')) intent = 'cancel';
+  else if (has('champion','segment','rfm','loyal','at risk','lost','hibernat')) intent = 'segment';
+  else if (has('when','peak','busiest','hour','time of day','what day','which day','weekday')) intent = 'peak';
+  else if (has('product','item','sell','sold','popular')) intent = 'product';
+  else if (has('customer','buyer','client','shopper','who')) intent = has('how many','number of','count') ? 'howmany' : 'customer';
+  else if (has('country','countries','market','export','international','where')) intent = 'country';
+  else if (has('month') && !month) intent = 'bestmonth';
+  else if (has('average','aov','order value','basket')) intent = 'aov';
+  if (intent === 'segment') { country = ''; month = ''; }
+  if (country && month) month = '';            // answers are pre-computed per country OR per month
+  return `${intent}|${country}|${month}`;
+}
+function tableHTML(t){
+  if (!t) return '';
+  const head = '<tr>' + t.cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+  const body = t.rows.map((r, i) => '<tr>' + r.map((v, j) => j === t.barcol && t.bar
+      ? `<td class="barcell"><i style="width:${(t.bar[i] * 100).toFixed(0)}%"></i><span>${esc(v)}</span></td>` : `<td>${esc(v)}</td>`).join('') + '</tr>').join('');
+  return `<div class="tbl"><table>${head}${body}</table></div>`;
+}
+function ask(q){
+  q = q.trim(); if (!q) return;
+  const a = DATA.answers[parse(q)] || DATA.answers['revenue||'];
+  $('#answer').innerHTML = `<div class="answer"><div class="who2">✦ RetailLens answer</div><div class="q">“${esc(q)}”</div>
+    <div class="h">${a.icon} ${esc(a.h)}</div><div class="d">${a.d}<span class="cursor"></span></div></div>${tableHTML(a.t)}`;
+}
+$('#pills').innerHTML = DATA.suggestions.map(s => `<button class="pill" type="button">${esc(s)}</button>`).join('');
+document.querySelectorAll('.pill').forEach(b => b.onclick = () => { $('#askInput').value = b.textContent; ask(b.textContent); });
+$('#askForm').onsubmit = e => { e.preventDefault(); ask($('#askInput').value); };
+ask('Top 5 products in Germany'); $('#askInput').value = 'Top 5 products in Germany';
+
+/* ---------- Forecast ---------- */
+function drawForecast(h){
+  const F = DATA.forecast, x0 = F.x[F.x.length - 1], y0 = F.y[F.y.length - 1];
+  const fx = [x0, ...F.fx.slice(0, h)], f = [y0, ...F.f.slice(0, h)], hi = [y0, ...F.hi.slice(0, h)], lo = [y0, ...F.lo.slice(0, h)];
+  const traces = [
+    {x:F.x, y:F.y, name:'Actual weekly revenue', mode:'lines', line:{color:'#22d3ee', width:3, shape:'spline'}, fill:'tozeroy', fillcolor:'rgba(34,211,238,0.10)'},
+    {x:F.x, y:F.fit, name:'Model fit', mode:'lines', line:{color:'#94a3b8', width:1.5, dash:'dot'}},
+    {x:fx.concat([...fx].reverse()), y:hi.concat([...lo].reverse()), fill:'toself', fillcolor:'rgba(244,114,182,0.18)', line:{width:0}, mode:'lines', name:'80% confidence band', hoverinfo:'skip'},
+    {x:fx, y:f, name:'Forecast', mode:'lines+markers', line:{color:'#f472b6', width:3.5, dash:'dash'}, marker:{size:8, color:'#f472b6', line:{color:'#fff', width:1.5}}}];
+  Plotly.react('fcChart', traces, layout('🔮 Weekly Revenue: Actual vs Forecast', 440, {hovermode:'x unified',
+    yaxis:{tickprefix:'£', gridcolor:'rgba(255,255,255,0.06)', zeroline:false},
+    shapes:[{type:'rect', xref:'x', yref:'paper', x0, x1:fx[fx.length - 1], y0:0, y1:1, fillcolor:'rgba(244,114,182,0.05)', line:{width:0}},
+            {type:'line', xref:'x', yref:'paper', x0, x1:x0, y0:0, y1:1, line:{color:'rgba(255,255,255,0.35)', dash:'dot'}}],
+    annotations:[{x:x0, y:.98, xref:'x', yref:'paper', text:'◂ actual  │  forecast ▸', showarrow:false, font:{color:'#f9a8d4', size:12}, bgcolor:'rgba(15,23,42,0.85)'}]}), CFG);
+  const last4 = F.y.slice(-4).reduce((a, b) => a + b, 0) / 4, fs = F.f.slice(0, h), avg = fs.reduce((a, b) => a + b, 0) / h, ch = (avg / last4 - 1) * 100;
+  $('#fcCards').innerHTML = insightHTML([
+    ['📅', 'Next week', gbp(F.f[0]), `range ${gbp(F.lo[0])} – ${gbp(F.hi[0])}`, '#f472b6'],
+    ['💰', `Next ${h} weeks total`, gbp(fs.reduce((a, b) => a + b, 0)), 'projected revenue', '#22d3ee'],
+    ['📊', 'Trend vs last 4 weeks', `${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(1)}%`, 'average forecast week', ch >= 0 ? '#34d399' : '#fb7185'],
+    ['🎯', 'Model fit error', `${Math.round(F.wape)}%`, 'weighted abs. % error', '#fbbf24']]);
+  $('#fcCards').querySelectorAll('.reveal').forEach(e => e.classList.add('in'));
+}
+$('#horizon').oninput = e => { $('#hOut').textContent = e.target.value; drawForecast(+e.target.value); };
+
+/* ---------- Recommender, pairs, finder ---------- */
+const recNames = Object.keys(DATA.recs);
+$('#recSel').innerHTML = recNames.map(n => `<option>${esc(n)}</option>`).join('');
+if (recNames.includes('Regency Cakestand 3 Tier')) $('#recSel').value = 'Regency Cakestand 3 Tier';
+function drawRec(){
+  const p = $('#recSel').value, r = [...DATA.recs[p]].reverse();
+  Plotly.react('recChart', [{type:'bar', orientation:'h', y:r.map(x => x[0]), x:r.map(x => x[1]), text:r.map(x => x[1].toFixed(0) + '%'),
+    textposition:'outside', cliponaxis:false, customdata:r.map(x => [x[2], x[3]]),
+    hovertemplate:'%{y}<br>%{x:.0f}% of baskets · lift %{customdata[0]}× · %{customdata[1]} baskets<extra></extra>',
+    marker:{color:r.map(x => x[2]), colorscale:[[0,'#22d3ee'],[.5,'#a78bfa'],[1,'#f472b6']], cornerradius:7}}],
+    layout(`🤝 Also bought with ${p.slice(0, 32)}`, 420, {xaxis:{title:'% of baskets that also contain this item', gridcolor:'rgba(255,255,255,0.06)', range:[0, Math.max(...r.map(x => x[1])) * 1.25]},
+      yaxis:{automargin:true}}), CFG);
+}
+$('#recSel').onchange = drawRec;
+$('#pairs').innerHTML = '<tr><th>Pair</th><th>Baskets</th><th>Lift</th></tr>' + DATA.pairs.map(([a, b, t, l]) =>
+  `<tr><td>${esc(a.slice(0, 26))} <span style="color:var(--c3)">+</span> ${esc(b.slice(0, 26))}</td><td>${t}</td><td style="color:var(--c1);font-weight:700">${l.toFixed(1)}×</td></tr>`).join('');
+function find(){
+  const q = $('#finder').value.trim().toLowerCase();
+  const res = DATA.finder.filter(r => r[0].toLowerCase().includes(q)).slice(0, 15), mx = res.length ? res[0][2] : 1;
+  $('#finderTbl').innerHTML = '<tr><th>Product</th><th>Units</th><th>Revenue</th><th>Orders</th></tr>' + (res.length ? res.map(r =>
+    `<tr><td>${esc(r[0])}</td><td>${r[1].toLocaleString('en-GB')}</td><td class="barcell"><i style="width:${(r[2] / mx * 100).toFixed(0)}%"></i><span>${gbp(r[2])}</span></td><td>${r[3].toLocaleString('en-GB')}</td></tr>`).join('')
+    : '<tr><td colspan="4" style="color:var(--muted)">No products found</td></tr>');
+}
+$('#finder').oninput = find;
+
+/* ---------- Head-to-head ---------- */
+const H = DATA.h2h, cs = Object.keys(H);
+const FMT = {'Revenue':gbp, 'Orders':v => v.toLocaleString('en-GB'), 'Customers':v => v.toLocaleString('en-GB'), 'Avg Order':gbp,
+             'Units / Order':v => Math.round(v).toLocaleString('en-GB'), 'Repeat Rate':v => v.toFixed(0) + '%', 'Products':v => v.toLocaleString('en-GB')};
+$('#ca').innerHTML = $('#cb').innerHTML = cs.map(c => `<option>${esc(c)}</option>`).join('');
+$('#ca').value = 'Germany'; $('#cb').value = 'France';
+function drawH2H(){
+  const a = $('#ca').value, b = $('#cb').value, A = H[a].stats, B = H[b].stats, ms = Object.keys(A);
+  const wa = ms.filter(m => A[m] > B[m]).length, wb = ms.filter(m => B[m] > A[m]).length, crown = '<span class="crown">👑 WINNER</span>';
+  $('#vs').innerHTML = `<div class="vs"><div class="side a">${wa > wb ? crown : ''}<div class="flag">${H[a].code}</div><div class="name">${esc(a)}</div><div class="wins">WINS ${wa} OF ${ms.length} ROUNDS</div></div>
+    <div class="mid"><div class="vsb">VS</div></div>
+    <div class="side b">${wb > wa ? crown : ''}<div class="flag">${H[b].code}</div><div class="name">${esc(b)}</div><div class="wins">WINS ${wb} OF ${ms.length} ROUNDS</div></div></div>
+    <div class="scoreboard">` + ms.map(m => { const x = A[m], y = B[m], t = (x + y) || 1;
+      return `<div class="score"><div class="l ${x > y ? 'win' : ''}">${FMT[m](x)}</div><div class="m">${m}</div><div class="r ${y > x ? 'win' : ''}">${FMT[m](y)}</div>
+        <div class="barwrap"><div class="x" style="width:${x / t * 100}%"></div><div class="y" style="width:${y / t * 100}%"></div></div></div>`; }).join('') + '</div>';
+  const norm = S => ms.map(m => S[m] / Math.max(A[m], B[m], 1e-9) * 100);
+  Plotly.react('radar', [[a, A, '#22d3ee', 'rgba(34,211,238,0.25)'], [b, B, '#f472b6', 'rgba(244,114,182,0.25)']].map(([n, S, c, f]) =>
+    ({type:'scatterpolar', r:[...norm(S), norm(S)[0]], theta:[...ms, ms[0]], name:n, fill:'toself', fillcolor:f, line:{color:c, width:3}, marker:{size:7}})),
+    layout('🕸️ Strength Radar (100 = best of the two)', 440, {polar:{bgcolor:'rgba(0,0,0,0)', radialaxis:{visible:true, range:[0, 105], showticklabels:false, gridcolor:'rgba(255,255,255,0.12)'},
+      angularaxis:{gridcolor:'rgba(255,255,255,0.12)', tickfont:{size:13, color:'#e2e8f0'}}}}), CFG);
+  Plotly.react('h2hLine', [[a, '#22d3ee'], [b, '#f472b6']].map(([n, c]) => ({x:DATA.months, y:H[n].monthly, name:n, mode:'lines+markers',
+    line:{color:c, width:3.5, shape:'spline'}, marker:{size:8}})), layout('📈 Month by Month', 440, {hovermode:'x unified',
+    yaxis:{tickprefix:'£', gridcolor:'rgba(255,255,255,0.06)', zeroline:false}}), CFG);
+  $('#h2hPodiums').innerHTML = podiumHTML(`🔵 ${esc(a)}: top products`, H[a].top) + podiumHTML(`🔴 ${esc(b)}: top products`, H[b].top);
+  $('#h2hPodiums').querySelectorAll('.podium-wrap').forEach(e => requestAnimationFrame(() => e.classList.add('in')));
+  const aov = A['Avg Order'] > B['Avg Order'] ? a : b, rep = A['Repeat Rate'] > B['Repeat Rate'] ? a : b;
+  $('#h2hVerdict').innerHTML = `<div class="ic">🏁</div><div><b>${esc(aov)}</b> places bigger orders (avg ${gbp(Math.max(A['Avg Order'], B['Avg Order']))}), while
+    <b>${esc(rep)}</b> has more loyal customers (${Math.max(A['Repeat Rate'], B['Repeat Rate']).toFixed(0)}% repeat). Pick any pair to find each market's strength.</div>`;
+}
+$('#ca').onchange = $('#cb').onchange = drawH2H;
+
+/* ---------- Strategy Lab ---------- */
+const S = DATA.strategy;
+const LEVERS = [
+  ['winback', '🔁 Win back At-Risk customers (%)', 0, 100, 25, 5, S.at_risk_value, '🔁 Win back At-Risk customers', 'Send personalised win-back emails with a time-limited discount to At Risk and Can\'t Lose Them customers.'],
+  ['aov', '🛒 Increase average order value (%)', 0, 20, 5, 1, S.revenue, '🛒 Bigger baskets (AOV up)', 'Bundle frequently-bought-together products and add a free-shipping threshold.'],
+  ['cancel', '↩️ Cut cancellations (%)', 0, 100, 30, 5, S.cancelled, '↩️ Fewer cancellations', 'Fix the most-cancelled products (quality, descriptions, stock accuracy) shown in the Returns section.'],
+  ['loyal', '💎 Grow Potential Loyalists\' spend (%)', 0, 100, 30, 5, S.loyalist_value, '💎 Grow Potential Loyalists', 'Run a loyalty programme with points and early access to turn recent buyers into Champions.'],
+  ['intl', '🌍 Grow international sales (%)', 0, 50, 10, 1, S.intl_revenue, '🌍 International expansion', 'Target wholesale buyers in the Netherlands, Germany, France and Australia, where orders are largest.']];
+$('#levers').innerHTML = LEVERS.map(([id, lab, mn, mx, v, st]) =>
+  `<label class="ctl">${lab}: <output id="o_${id}">${v}</output><input type="range" id="l_${id}" min="${mn}" max="${mx}" value="${v}" step="${st}"></label>`).join('');
+function drawStrategy(){
+  const gains = LEVERS.map(l => { const v = +$('#l_' + l[0]).value; $('#o_' + l[0]).textContent = v; return [l[7], l[6] * v / 100, l[8]]; });
+  const g = gains.reduce((s, x) => s + x[1], 0), total = S.revenue + g;
+  $('#bigstat').innerHTML = `<div class="l">Projected revenue</div><div class="n">£${(total / 1e6).toFixed(2)}M</div>
+    <span class="d">▲ +${gbp(g)} (+${(g / S.revenue * 100).toFixed(1)}%)</span><div class="s">vs current £${(S.revenue / 1e6).toFixed(2)}M</div>`;
+  const sorted = [...gains].sort((a, b) => b[1] - a[1]);
+  $('#bestLever').innerHTML = insightHTML([['🥇', 'Biggest lever', sorted[0][0].slice(2).trim(), '+' + gbp(sorted[0][1]), '#fbbf24']]);
+  $('#bestLever').querySelectorAll('.reveal').forEach(e => e.classList.add('in'));
+  const names = ['Current revenue', ...gains.map(x => x[0]), 'Projected revenue'];
+  Plotly.react('waterfall', [{type:'waterfall', x:names, y:[S.revenue, ...gains.map(x => x[1]), 0], measure:['absolute', ...gains.map(() => 'relative'), 'total'],
+    text:[`£${(S.revenue / 1e6).toFixed(2)}M`, ...gains.map(x => `+£${Math.round(x[1] / 1e3).toLocaleString('en-GB')}k`), `£${(total / 1e6).toFixed(2)}M`],
+    textposition:'outside', connector:{line:{color:'rgba(255,255,255,0.25)', dash:'dot'}},
+    increasing:{marker:{color:'#34d399'}}, totals:{marker:{color:'#f472b6'}}}],
+    layout('Revenue bridge: where the extra money comes from', 440, {showlegend:false,
+      yaxis:{range:[S.revenue * 0.85, total * 1.05], gridcolor:'rgba(255,255,255,0.06)', tickprefix:'£'}, xaxis:{automargin:true}}), CFG);
+  $('#plan').innerHTML = sorted.map(([h, v, p], i) => `<div class="step-card"><div class="n">STEP ${i + 1}</div><div class="h">${h}</div>
+    <div class="p">${p}</div><div class="g">+${gbp(v)} potential</div></div>`).join('');
+}
+LEVERS.forEach(l => $('#l_' + l[0]).oninput = drawStrategy);
+
+/* ---------- nav: progress, scroll-spy, back to top ---------- */
+const navLinks = [...document.querySelectorAll('#links a')], secs = navLinks.map(a => $(a.getAttribute('href')));
+addEventListener('scroll', () => {
+  const h = document.documentElement, p = h.scrollTop / (h.scrollHeight - h.clientHeight);
+  $('#progress').style.width = (p * 100) + '%'; $('#top').classList.toggle('show', h.scrollTop > 700);
+  let cur = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) cur = i; });
+  navLinks.forEach((a, i) => a.classList.toggle('on', i === cur));
+}, {passive:true});
+$('#top').onclick = () => scrollTo({top:0, behavior:'smooth'});
+
+/* ---------- first render ---------- */
+function start(){
+  drawForecast(8); drawRec(); find(); drawH2H(); drawStrategy(); observeReveal(document);
+  dispatchEvent(new Event('scroll'));
+}
+if (window.Plotly) start(); else addEventListener('load', start);
+</script>
+</body>
+</html>
