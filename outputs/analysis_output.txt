@@ -1,0 +1,96 @@
+Loading data (first run reads the Excel file, ~1 minute)...
+
+======================================================================
+STEP 1 - DATA CLEANING
+======================================================================
+  Raw Rows                     541,909
+  Duplicates Removed             5,268
+  Reversed Bulk Rows                21
+  Cancellations                  9,243
+  Invalid Rows                   2,495
+  Non Product Rows               2,327
+  Missing Customer Id          135,037
+  Clean Sales Rows             522,555
+
+======================================================================
+STEP 2 - KEY KPIs  (Dec 2010 - Dec 2011)
+======================================================================
+  Total Revenue        £     9,967,501
+  Orders (invoices)             19,770
+  Unique Customers               4,333
+  Avg Order Value      £        504.17
+  Units Sold                 5,385,516
+  Cancelled Value      £       630,875  (6.3% of sales)
+
+======================================================================
+STEP 3 - SALES TRENDS
+======================================================================
+  Monthly revenue:
+    2010-12  £     775,715  #####################
+    2011-01  £     578,095  ###############
+    2011-02  £     507,867  #############
+    2011-03  £     689,842  ###################
+    2011-04  £     500,918  #############
+    2011-05  £     740,036  ####################
+    2011-06  £     736,851  ####################
+    2011-07  £     688,253  ##################
+    2011-08  £     724,308  ###################
+    2011-09  £   1,028,345  ############################
+    2011-10  £   1,099,126  ##############################
+    2011-11  £   1,452,116  ########################################
+    2011-12  £     446,030  ############
+
+  Best month : 2011-11 (£1,452,116)
+  Worst month: 2011-04 (£500,918)
+  Best weekday: Thursday
+  Peak hour   : 12:00
+
+======================================================================
+STEP 4 - TOP PRODUCTS
+======================================================================
+  By revenue:
+    £   174,157  REGENCY CAKESTAND 3 TIER
+    £    99,445  PARTY BUNTING
+    £    96,683  WHITE HANGING HEART T-LIGHT HOLDER
+    £    94,160  JUMBO BAG RED RETROSPOT
+    £    66,870  RABBIT NIGHT LIGHT
+  By units sold:
+        54,951  WORLD WAR 2 GLIDERS ASSTD DESIGNS
+        48,371  JUMBO BAG RED RETROSPOT
+        36,749  POPCORN HOLDER
+        36,396  PACK OF 72 RETROSPOT CAKE CASES
+        36,362  ASSORTED COLOUR BIRD ORNAMENT
+
+======================================================================
+STEP 5 - CUSTOMER SEGMENTS (RFM)
+======================================================================
+                     Customers    Revenue  Revenue %
+Segment                                             
+Champions                 1120  5776288.8       68.3
+Loyal Customers            331   778220.8        9.2
+At Risk                    591   603301.8        7.1
+Potential Loyalists        475   320239.1        3.8
+Need Attention             536   314599.8        3.7
+Lost                       669   236740.8        2.8
+Hibernating                408   201372.8        2.4
+Can't Lose Them             65   176716.9        2.1
+New Customers              138    49342.8        0.6
+
+======================================================================
+STEP 6 - COUNTRIES
+======================================================================
+  UK share of revenue: 84.7%
+    £   8,444,725  United Kingdom
+    £     283,889  Netherlands
+    £     270,851  Ireland
+    £     205,381  Germany
+    £     184,493  France
+    £     138,104  Australia
+
+======================================================================
+STEP 7 - SAVING REPORT
+======================================================================
+  Saved: C:\Users\Pragati\Desktop\10K Website123\online-retail-analysis\outputs\retail_report.html
+  Saved: C:\Users\Pragati\Desktop\10K Website123\online-retail-analysis\outputs\rfm_segments.csv
+
+Done! Now run the dashboard:  py -m streamlit run dashboard.py
